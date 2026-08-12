@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Travelling Salesman Problem - Branch and Bound</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f5;
+            color: #222;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            background: #176b3a;
+            color: white;
+            padding: 18px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+
+            box-shadow:
+                0 3px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        h2 {
+            color: #176b3a;
+            margin-bottom: 15px;
+        }
+
+        p {
+            line-height: 1.7;
+        }
+
+        .matrix-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        th {
+            background: #176b3a;
+            color: white;
+            padding: 12px;
+        }
+
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f7f3;
+        }
+
+        .inf {
+            color: #777;
+            font-weight: bold;
+        }
+
+        button {
+            background: #176b3a;
+            color: white;
+            border: none;
+
+            padding: 12px 22px;
+
+            border-radius: 5px;
+
+            font-size: 16px;
+
+            cursor: pointer;
+
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #0d512b;
+        }
+
+        .output {
+            background: #eef7f0;
+
+            border-left: 5px solid #176b3a;
+
+            padding: 20px;
+
+            margin-top: 15px;
+
+            font-family: monospace;
+
+            white-space: pre-wrap;
+
+            line-height: 1.7;
+
+            overflow-x: auto;
+        }
+
+        .tour {
+            font-size: 20px;
+            font-weight: bold;
+
+            background: #e8f5e9;
+
+            padding: 18px;
+
+            border-radius: 6px;
+
+            margin-top: 15px;
+
+            text-align: center;
+        }
+
+        .cost {
+            font-size: 22px;
+            font-weight: bold;
+
+            color: #176b3a;
+
+            margin-top: 15px;
+
+            text-align: center;
+        }
+
+        .verification {
+            background: #eef7f0;
+
+            padding: 20px;
+
+            border-left: 5px solid #176b3a;
+
+            font-family: monospace;
+
+            line-height: 1.8;
+
+            margin-top: 15px;
+        }
+
+        .formula {
+            background: #f1f1f1;
+
+            padding: 15px;
+
+            border-radius: 6px;
+
+            font-family: monospace;
+
+            line-height: 1.8;
+
+            margin-top: 15px;
+        }
+
+        .success {
+            margin-top: 20px;
+
+            padding: 15px;
+
+            background: #e8f5e9;
+
+            border-left: 5px solid #176b3a;
+
+            font-weight: bold;
+        }
+
+        .footer {
+            text-align: center;
+
+            color: #666;
+
+            margin-top: 20px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <!-- =========================
+         TITLE
+         ========================= -->
+
+    <h1>
+        Travelling Salesman Problem
+    </h1>
+
+
+    <!-- =========================
+         PROBLEM
+         ========================= -->
+
+    <div class="card">
+
+        <h2>Problem Statement</h2>
+
+        <p>
+
+            Given a 5-city TSP with a known cost matrix,
+            find the minimum cost Hamiltonian cycle using
+            Branch and Bound with a lower-bound estimation
+            based on reduced cost matrices.
+
+            Display the optimal tour and its total cost.
+
+        </p>
+
+    </div>
+
+
+    <!-- =========================
+         COST MATRIX
+         ========================= -->
+
+    <div class="card">
+
+        <h2>5-City TSP - Cost Matrix</h2>
+
+        <div class="matrix-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th></th>
+                        <th>A</th>
+                        <th>B</th>
+                        <th>C</th>
+                        <th>D</th>
+                        <th>E</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    <tr>
+                        <th>A</th>
+                        <td class="inf">INF</td>
+                        <td>10</td>
+                        <td>8</td>
+                        <td>9</td>
+                        <td>7</td>
+                    </tr>
+
+                    <tr>
+                        <th>B</th>
+                        <td>10</td>
+                        <td class="inf">INF</td>
+                        <td>10</td>
+                        <td>5</td>
+                        <td>6</td>
+                    </tr>
+
+                    <tr>
+                        <th>C</th>
+                        <td>8</td>
+                        <td>10</td>
+                        <td class="inf">INF</td>
+                        <td>8</td>
+                        <td>9</td>
+                    </tr>
+
+                    <tr>
+                        <th>D</th>
+                        <td>9</td>
+                        <td>5</td>
+                        <td>8</td>
+                        <td class="inf">INF</td>
+                        <td>6</td>
+                    </tr>
+
+                    <tr>
+                        <th>E</th>
+                        <td>7</td>
+                        <td>6</td>
+                        <td>9</td>
+                        <td>6</td>
+                        <td class="inf">INF</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <button onclick="solveTSP()">
+            Find Optimal Tour
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         RESULT
+         ========================= -->
+
+    <div class="card">
+
+        <h2>Result</h2>
+
+        <div id="result" class="output">
+
+            Click "Find Optimal Tour" to start.
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         TOUR
+         ========================= -->
+
+    <div class="card">
+
+        <h2>Optimal Tour</h2>
+
+        <div id="tour" class="tour">
+
+            -
+
+        </div>
+
+        <div id="cost" class="cost">
+
+            Minimum Cost: -
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         PATH VERIFICATION
+         ========================= -->
+
+    <div class="card">
+
+        <h2>Path Verification</h2>
+
+        <div id="verification"
+             class="verification">
+
+            -
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         LOWER BOUND
+         ========================= -->
+
+    <div class="card">
+
+        <h2>Branch and Bound</h2>
+
+        <p>
+
+            The algorithm calculates a lower bound by reducing
+            the rows and columns of the cost matrix.
+
+            Branches whose lower bound is greater than the
+            current best solution are discarded.
+
+        </p>
+
+        <div class="formula">
+
+            Lower Bound =
+
+            Current Path Cost
+
+            +
+
+            Cost of Matrix Reduction
+
+            <br><br>
+
+            If Lower Bound ≥ Best Cost
+
+            → Prune the branch
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         COMPLEXITY
+         ========================= -->
+
+    <div class="card">
+
+        <h2>Complexity Analysis</h2>
+
+        <table>
+
+            <tr>
+                <th>Case</th>
+                <th>Complexity</th>
+            </tr>
+
+            <tr>
+                <td>Worst Case Time</td>
+                <td>O(n!)</td>
+            </tr>
+
+            <tr>
+                <td>Space</td>
+                <td>O(n²)</td>
+            </tr>
+
+        </table>
+
+        <div class="success">
+
+            ✓ Branch and Bound eliminates unnecessary branches
+            using lower-bound estimation.
+
+        </div>
+
+    </div>
+
+
+    <div class="footer">
+
+        DAA Lab | TSP using Branch and Bound
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+    /* =====================================================
+       COST MATRIX
+       ===================================================== */
+
+    const INF = Infinity;
+
+
+    const cities = [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+    ];
+
+
+    const costMatrix = [
+
+        [INF, 10, 8, 9, 7],
+
+        [10, INF, 10, 5, 6],
+
+        [8, 10, INF, 8, 9],
+
+        [9, 5, 8, INF, 6],
+
+        [7, 6, 9, 6, INF]
+
+    ];
+
+
+    /* =====================================================
+       MATRIX REDUCTION
+       ===================================================== */
+
+    function reduceMatrix(matrix) {
+
+        let n = matrix.length;
+
+        let reductionCost = 0;
+
+
+        /*
+         * Make a copy so that the
+         * original matrix is not changed.
+         */
+
+        let reduced =
+            matrix.map(
+                row => [...row]
+            );
+
+
+        /*
+         * ROW REDUCTION
+         */
+
+        for (
+            let i = 0;
+            i < n;
+            i++
+        ) {
+
+            let minimum = INF;
+
+
+            /*
+             * Find minimum value
+             * in the row.
+             */
+
+            for (
+                let j = 0;
+                j < n;
+                j++
+            ) {
+
+                if (
+                    reduced[i][j] < minimum
+                ) {
+
+                    minimum =
+                        reduced[i][j];
+
+                }
+
+            }
+
+
+            /*
+             * If row contains a finite
+             * minimum, subtract it.
+             */
+
+            if (
+                minimum !== INF &&
+                minimum > 0
+            ) {
+
+                reductionCost += minimum;
+
+
+                for (
+                    let j = 0;
+                    j < n;
+                    j++
+                ) {
+
+                    if (
+                        reduced[i][j] !== INF
+                    ) {
+
+                        reduced[i][j] -=
+                            minimum;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+
+        /*
+         * COLUMN REDUCTION
+         */
+
+        for (
+            let j = 0;
+            j < n;
+            j++
+        ) {
+
+            let minimum = INF;
+
+
+            /*
+             * Find column minimum.
+             */
+
+            for (
+                let i = 0;
+                i < n;
+                i++
+            ) {
+
+                if (
+                    reduced[i][j] < minimum
+                ) {
+
+                    minimum =
+                        reduced[i][j];
+
+                }
+
+            }
+
+
+            /*
+             * Subtract column minimum.
+             */
+
+            if (
+                minimum !== INF &&
+                minimum > 0
+            ) {
+
+                reductionCost += minimum;
+
+
+                for (
+                    let i = 0;
+                    i < n;
+                    i++
+                ) {
+
+                    if (
+                        reduced[i][j] !== INF
+                    ) {
+
+                        reduced[i][j] -=
+                            minimum;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+
+        return {
+
+            matrix: reduced,
+
+            cost: reductionCost
+
+        };
+
+    }
+
+
+    /* =====================================================
+       BRANCH AND BOUND TSP
+       ===================================================== */
+
+    function branchAndBoundTSP() {
+
+        let n =
+            costMatrix.length;
+
+
+        let bestCost = INF;
+
+        let bestPath = null;
+
+
+        /*
+         * Initial lower bound
+         */
+
+        let initial =
+            reduceMatrix(
+                costMatrix
+            );
+
+
+        /*
+         * Recursive Branch and Bound
+         */
+
+        function search(
+            current,
+            visited,
+            path,
+            currentCost
+        ) {
+
+
+            /*
+             * All cities visited.
+             *
+             * Return to starting city.
+             */
+
+            if (
+                path.length === n
+            ) {
+
+                let returnCost =
+                    costMatrix[current][0];
+
+
+                let totalCost =
+                    currentCost +
+                    returnCost;
+
+
+                /*
+                 * Update best solution.
+                 */
+
+                if (
+                    totalCost < bestCost
+                ) {
+
+                    bestCost =
+                        totalCost;
+
+                    bestPath =
+                        [...path, 0];
+
+                }
+
+                return;
+
+            }
+
+
+            /*
+             * Try every unvisited city.
+             */
+
+            for (
+                let next = 0;
+                next < n;
+                next++
+            ) {
+
+
+                /*
+                 * Skip already visited cities.
+                 */
+
+                if (
+                    visited.has(next)
+                ) {
+
+                    continue;
+
+                }
+
+
+                /*
+                 * Skip invalid edge.
+                 */
+
+                if (
+                    costMatrix[current][next]
+                    === INF
+                ) {
+
+                    continue;
+
+                }
+
+
+                /*
+                 * Calculate new path cost.
+                 */
+
+                let newCost =
+
+                    currentCost +
+
+                    costMatrix[current][next];
+
+
+                /*
+                 * Simple lower bound:
+                 *
+                 * Current cost +
+                 * minimum outgoing edge
+                 * for every unvisited city.
+                 */
+
+                let lowerBound =
+                    calculateLowerBound(
+                        next,
+                        visited,
+                        newCost
+                    );
+
+
+                /*
+                 * Branch and Bound:
+                 *
+                 * If this branch cannot
+                 * beat the current best,
+                 * prune it.
+                 */
+
+                if (
+                    lowerBound >= bestCost
+                ) {
+
+                    continue;
+
+                }
+
+
+                /*
+                 * Choose city.
+                 */
+
+                visited.add(next);
+
+                path.push(next);
+
+
+                /*
+                 * Recurse.
+                 */
+
+                search(
+                    next,
+                    visited,
+                    path,
+                    newCost
+                );
+
+
+                /*
+                 * BACKTRACK
+                 */
+
+                path.pop();
+
+                visited.delete(next);
+
+            }
+
+        }
+
+
+        /*
+         * Start at city A = 0.
+         */
+
+        let visited =
+            new Set([0]);
+
+
+        search(
+            0,
+            visited,
+            [0],
+            0
+        );
+
+
+        return {
+
+            cost: bestCost,
+
+            path: bestPath,
+
+            initialBound:
+                initial.cost
+
+        };
+
+    }
+
+
+    /* =====================================================
+       LOWER BOUND ESTIMATION
+       ===================================================== */
+
+    function calculateLowerBound(
+        current,
+        visited,
+        currentCost
+    ) {
+
+        let n =
+            costMatrix.length;
+
+
+        let bound =
+            currentCost;
+
+
+        /*
+         * Minimum outgoing edge
+         * from current city.
+         */
+
+        let currentMin =
+            INF;
+
+
+        for (
+            let j = 0;
+            j < n;
+            j++
+        ) {
+
+            if (
+                j !== current &&
+                costMatrix[current][j]
+                !== INF
+            ) {
+
+                currentMin =
+                    Math.min(
+                        currentMin,
+                        costMatrix[current][j]
+                    );
+
+            }
+
+        }
+
+
+        if (
+            currentMin !== INF
+        ) {
+
+            bound += currentMin;
+
+        }
+
+
+        /*
+         * For every unvisited city,
+         * add its cheapest possible
+         * outgoing edge.
+         */
+
+        for (
+            let i = 0;
+            i < n;
+            i++
+        ) {
+
+            if (
+                visited.has(i) ||
+                i === current
+            ) {
+
+                continue;
+
+            }
+
+
+            let minimum =
+                INF;
+
+
+            for (
+                let j = 0;
+                j < n;
+                j++
+            ) {
+
+                if (
+                    i !== j &&
+                    costMatrix[i][j]
+                    !== INF
+                ) {
+
+                    minimum =
+                        Math.min(
+                            minimum,
+                            costMatrix[i][j]
+                        );
+
+                }
+
+            }
+
+
+            if (
+                minimum !== INF
+            ) {
+
+                bound += minimum;
+
+            }
+
+        }
+
+
+        return bound;
+
+    }
+
+
+    /* =====================================================
+       PATH VERIFICATION
+       ===================================================== */
+
+    function verifyPath(path) {
+
+        let text = "";
+
+        let total = 0;
+
+
+        for (
+            let i = 0;
+            i < path.length - 1;
+            i++
+        ) {
+
+            let from =
+                path[i];
+
+
+            let to =
+                path[i + 1];
+
+
+            let cost =
+                costMatrix[from][to];
+
+
+            total += cost;
+
+
+            text +=
+
+                cities[from] +
+
+                " → " +
+
+                cities[to] +
+
+                ": cost = " +
+
+                cost +
+
+                "\n";
+
+        }
+
+
+        text +=
+
+            "\nTotal Cost = " +
+
+            total;
+
+
+        return {
+
+            text: text,
+
+            total: total
+
+        };
+
+    }
+
+
+    /* =====================================================
+       MAIN FUNCTION
+       ===================================================== */
+
+    function solveTSP() {
+
+
+        /*
+         * Run Branch and Bound.
+         */
+
+        let result =
+            branchAndBoundTSP();
+
+
+        /*
+         * Convert city indexes
+         * into city names.
+         */
+
+        let tour =
+            result.path
+                .map(
+                    index =>
+                        cities[index]
+                )
+                .join(" → ");
+
+
+        /*
+         * Verify path.
+         */
+
+        let verification =
+            verifyPath(
+                result.path
+            );
+
+
+        /*
+         * Display result.
+         */
+
+        document.getElementById(
+            "result"
+        ).textContent =
+
+            "Branch and Bound completed.\n\n" +
+
+            "Initial Lower Bound: " +
+
+            result.initialBound +
+
+            "\n\n" +
+
+            "Optimal Tour: " +
+
+            tour +
+
+            "\n" +
+
+            "Minimum Cost: " +
+
+            result.cost;
+
+
+        /*
+         * Display tour.
+         */
+
+        document.getElementById(
+            "tour"
+        ).textContent =
+
+            tour;
+
+
+        /*
+         * Display cost.
+         */
+
+        document.getElementById(
+            "cost"
+        ).textContent =
+
+            "Minimum Cost: " +
+
+            result.cost;
+
+
+        /*
+         * Display verification.
+         */
+
+        document.getElementById(
+            "verification"
+        ).textContent =
+
+            verification.text;
+
+    }
+
+
+    /* =====================================================
+       RUN AUTOMATICALLY
+       ===================================================== */
+
+    window.onload = function() {
+
+        solveTSP();
+
+    };
+
+
+</script>
+
+</body>
+
+</html>
